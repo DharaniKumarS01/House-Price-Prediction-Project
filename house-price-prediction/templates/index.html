@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI House Price Predictor</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+/* (UNCHANGED CSS — exactly same as yours) */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c") no-repeat center center/cover;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px;
+    position: relative;
+}
+
+body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 0;
+}
+
+.main-wrapper {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+}
+
+.container {
+    width: 400px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 35px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+    text-align: center;
+    transition: 0.3s;
+}
+
+.container:hover {
+    transform: translateY(-5px) scale(1.01);
+}
+
+.charts {
+    width: 550px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+}
+
+h2 {
+    margin-bottom: 20px;
+    color: #111;
+    font-weight: 600;
+}
+
+.input-group {
+    position: relative;
+    margin: 15px 0;
+}
+
+.input-group i {
+    position: absolute;
+    top: 13px;
+    left: 12px;
+    color: #888;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px 12px 12px 38px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    background: #f5f7fa;
+    color: #333;
+    outline: none;
+    transition: 0.25s;
+}
+
+input:focus, select:focus {
+    border-color: #4facfe;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(79,172,254,0.3);
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+}
+
+.result {
+    margin-top: 20px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #2c7be5;
+}
+
+.house-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    text-align: left;
+}
+
+.house-card img {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+<!-- PRICE PREDICTOR -->
+<div class="container">
+    <h2><i class="fa-solid fa-house"></i> AI Price Predictor</h2>
+
+    <form action="/predict" method="post">
+        <div class="input-group">
+            <i class="fa-solid fa-ruler-combined"></i>
+            <input type="number" name="area" placeholder="Area (sq ft)" required>
+        </div>
+
+        <div class="input-group">
+            <i class="fa-solid fa-bed"></i>
+            <input type="number" name="bedrooms" placeholder="Bedrooms" required>
+        </div>
+
+        <div class="input-group">
+            <i class="fa-solid fa-bath"></i>
+            <input type="number" name="bathrooms" placeholder="Bathrooms" required>
+        </div>
+
+        <div class="input-group">
+            <i class="fa-solid fa-clock"></i>
+            <input type="number" name="age" placeholder="Age of House" required>
+        </div>
+
+        <div class="input-group">
+            <i class="fa-solid fa-location-dot"></i>
+            <select name="location" required>
+                <option value="" disabled selected>Select Location</option>
+                <option value="Urban">Urban</option>
+                <option value="Suburban">Suburban</option>
+                <option value="Rural">Rural</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <i class="fa-solid fa-robot"></i>
+            <select name="model_choice">
+                <option value="">Auto (Best Model)</option>
+                <option value="Linear Regression">Linear Regression</option>
+                <option value="Decision Tree">Decision Tree</option>
+                <option value="Random Forest">Random Forest</option>
+            </select>
+        </div>
+
+        <button type="submit">Predict Price</button>
+    </form>
+
+    {% if prediction_text %}
+    <div class="result">{{ prediction_text }}</div>
+    {% endif %}
+</div>
+
+<!-- MODEL COMPARISON -->
+{% if lr_price %}
+<div class="container">
+    <h2>🤖 Model Comparison</h2>
+
+    <p>Linear Regression: ₹{{ lr_price }}
+    (Model Performance: {{ (model_scores["Linear Regression"] * 100) | round(2) }}%)</p>
+
+    <p>Decision Tree: ₹{{ dt_price }}
+    (Model Performance: {{ (model_scores["Decision Tree"] * 100) | round(2) }}%)</p>
+
+    <p><b>Random Forest: ₹{{ rf_price }}</b>
+    (Model Performance: {{ (model_scores["Random Forest"] * 100) | round(2) }}%)</p>
+
+    <h3>🏆 Best Model: {{ best_model }}</h3>
+
+    <canvas id="modelChart"></canvas>
+</div>
+{% endif %}
+
+{% if emi %}
+<div class="container">
+    <h2>💰 Loan & Affordability</h2>
+
+    <p><b>Loan Amount:</b> ₹{{ loan_amount }}</p>
+    <p><b>Interest:</b> {{ interest }}%</p>
+    <p><b>Tenure:</b> {{ tenure }} years</p>
+
+    <div class="result">
+        EMI: ₹{{ emi }}
+    </div>
+
+    <hr>
+
+    <p><b>Total Payment:</b> ₹{{ total_payment }}</p>
+    <p><b>Total Interest:</b> ₹{{ total_interest }}</p>
+
+    <hr>
+
+    <p><b>Recommended Salary:</b> ₹{{ recommended_salary }}/month</p>
+    <p><b>Status:</b> {{ affordability }}</p>
+</div>
+{% endif %}
+
+<!-- 🔥 BUDGET SECTION (UNCHANGED) -->
+<div class="container">
+    <h2><i class="fa-solid fa-wallet"></i> Budget-Based Suggestion</h2>
+
+    <form action="/budget" method="post">
+        <div class="input-group">
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+            <input type="number" name="budget" placeholder="Enter your budget" required>
+        </div>
+
+        <button type="submit">Find Best House</button>
+    </form>
+
+    {% if budget_results %}
+    <div style="margin-top:20px; display:grid; grid-template-columns:repeat(2,1fr); gap:15px;">
+        {% for house in budget_results %}
+        <div style="background:#fff; border-radius:15px; padding:10px; box-shadow:0 5px 15px rgba(0,0,0,0.2); text-align:left;">
+            <img src="{{ house.image }}" style="width:100%; height:140px; object-fit:cover; border-radius:10px;">
+            <p><b>Area:</b> {{ house.area }} sqft</p>
+            <p><b>Bedrooms:</b> {{ house.bedrooms }}</p>
+            <p><b>Bathrooms:</b> {{ house.bathrooms }}</p>
+            <p><b>Location:</b> {{ house.location }}</p>
+            <p><b>Price:</b> ₹{{ house.price }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif budget_result %}
+    <div class="result">{{ budget_result | safe }}</div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modelScores = JSON.parse('{{ model_scores | default({}) | tojson | safe }}');
+
+    if (Object.keys(modelScores).length > 0) {
+        new Chart(document.getElementById("modelChart"), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(modelScores),
+                datasets: [{
+                    label: 'Performance',
+                    data: Object.values(modelScores),
+                    borderWidth: 1
+                }]
+            }
+        });
+    }
+});
+</script>
+
+</body>
+</html>
